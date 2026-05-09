@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: ai-study-assistant-api
+    env: node
+    buildCommand: npm install && npm run build && npx prisma generate && npx prisma migrate deploy
+    startCommand: npm start
+    healthCheckPath: /api/health

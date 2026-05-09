@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum Plan {
+  FREE
+  PREMIUM
+}
+
+enum FileStatus {
+  UPLOADED
+  PROCESSED
+  FAILED
+}
+
+enum DocumentType {
+  SUMMARY
+  REPORT
+  ANSWER
+  CUSTOM
+}
+
+model User {
+  id                String              @id @default(cuid())
+  name              String
+  email             String              @unique
+  password          String
+  plan              Plan                @default(FREE)
+  credits           Int                 @default(100)
+  monthlyLimit      Int                 @default(100)
+  monthlyUsage      Int                 @default(0)
+  usageResetAt      DateTime            @default(now())
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  chats             Chat[]
+  files             File[]
+  generatedDocuments GeneratedDocument[]
+}
+
+model Chat {
+  id        String    @id @default(cuid())
+  title     String    @default("Nova conversa")
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  Message[]
+  files     File[]
+  documents GeneratedDocument[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId, updatedAt])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  role      Role
+  content   String
+  chatId    String
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([chatId, createdAt])
+}
+
+model File {
+  id            String     @id @default(cuid())
+  originalName  String
+  mimeType      String
+  size          Int
+  url           String
+  providerKey   String?
+  extractedText String?
+  status        FileStatus @default(UPLOADED)
+  userId        String
+  chatId        String?
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chat          Chat?      @relation(fields: [chatId], references: [id], onDelete: SetNull)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([userId, chatId])
+}
+
+model GeneratedDocument {
+  id        String       @id @default(cuid())
+  title     String
+  type      DocumentType @default(CUSTOM)
+  content   String
+  userId    String
+  chatId    String?
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chat      Chat?        @relation(fields: [chatId], references: [id], onDelete: SetNull)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([userId, chatId])
+}
